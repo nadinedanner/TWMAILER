@@ -1,0 +1,9 @@
+# Compilierte Dateien
+*.o
+server
+server_stub
+client
+
+# Testdaten
+spool/
+test.txt
