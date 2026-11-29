@@ -7,7 +7,7 @@ CXXFLAGS = -std=c++17 -Wall -Wextra -g
 HEADERS  = common.h storage.h auth.h
 
 # Sobald storage.cpp, auth.cpp und blacklist.cpp fertig sind: "all: server client"
-all: server_stub client
+all: server client
 
 # echter Server mit LDAP und Blacklist
 server: server.o common.o storage.o auth.o blacklist.o

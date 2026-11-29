@@ -1,11 +1,3 @@
-/*
- * server.cpp - TW-Mailer Pro Server
- * Aufruf: ./server <port> <spool-dir>
- *
- * Pro Client ein eigener Prozess (fork). Die Prozesse teilen nur das
- * Dateisystem, deshalb synchronisieren storage.cpp und blacklist.cpp mit flock().
- */
-
 #include <cerrno>
 #include <csignal>
 #include <cstdio>
@@ -210,21 +202,37 @@ static void handle_client(Session& s)
 
 int main(int argc, char* argv[])
 {
-    int port = (argc == 3) ? std::atoi(argv[1]) : 0;
-    if (port < 1 || port > 65535) {
-        std::fprintf(stderr, "Usage: %s <port> <mail-spool-directoryname>\n", argv[0]);
+    int port;
+    if (argc == 3)
+    {
+        port = std::atoi(argv[1]); //wandelt den Port von Text in eine Zahl
+    }
+    else
+    {
+        port = 0;
+    }
+
+    if (port < 1 || port > 65535)
+    {
+        std::fprintf(stderr, "Aufruf: %s <port> <mail-spool-directoryname>\n", argv[0]);
         return 1;
     }
+
     std::string spool = argv[2];
-    if (mkdir(spool.c_str(), 0700) < 0 && errno != EEXIST) {
-        std::perror("mkdir spool");
+    //erstellt Ordner und liefert 0 für Ordner ist angelegt, oder -1 für nicht angelegt
+    int result = mkdir(spool.c_str(), 0700);
+    bool already_exists = (result < 0 && errno == EEXIST); //true, wenn Error Exists
+
+    //perror = Text plus errno (für Lesbarkeit)
+    if (result < 0 && !already_exists)
+    {
+        std::perror("Spool-Verzeichnis kann nicht angelegt werden");
         return 1;
     }
 
-    signal(SIGCHLD, on_sigchld);   // Zombies verhindern
-    // Ctrl+C: Standardverhalten beendet Server und Kinder. Der Spool bleibt
-    // trotzdem konsistent, weil store_message per rename() atomar ist.
-
+    //wenn ein Kind endet --> SIGCHILD, wird Funktion on_sigcnld ausgeführt = Signalhandler
+    signal(SIGCHLD, on_sigchld);
+   
     int listen_fd = socket(AF_INET, SOCK_STREAM, 0);
     int yes = 1;    // SO_REUSEADDR: Port nach Neustart sofort wieder frei
     setsockopt(listen_fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
