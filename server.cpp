@@ -232,35 +232,60 @@ int main(int argc, char* argv[])
 
     //wenn ein Kind endet --> SIGCHILD, wird Funktion on_sigcnld ausgeführt = Signalhandler
     signal(SIGCHLD, on_sigchld);
-   
+
+    //Ipv4 Adresse + TCP + Standardprotokoll
     int listen_fd = socket(AF_INET, SOCK_STREAM, 0);
-    int yes = 1;    // SO_REUSEADDR: Port nach Neustart sofort wieder frei
+    int yes = 1;
     setsockopt(listen_fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
 
+    //struct für Ipv4 Adressen & anfangs auf 0 gesetzt
     sockaddr_in addr{};
     addr.sin_family = AF_INET;
+    //Ip-Adresse liegt im Struct von einem Struct
     addr.sin_addr.s_addr = htonl(INADDR_ANY);
+    //Port wird eingetragen und übersetzt
     addr.sin_port = htons(port);
 
-    if (listen_fd < 0 ||
-        bind(listen_fd, (sockaddr*)&addr, sizeof(addr)) < 0 ||
-        listen(listen_fd, SOMAXCONN) < 0) {
-        std::perror("socket/bind/listen");
+    //socket gibt -1 zurück bei Fehler
+    if (listen_fd < 0)
+    {
+        std::perror("Socket hat nicht funktioniert!");
         return 1;
     }
-    std::printf("Listening on port %d\n", port);
+    //Socket wird mit Port verbunden
+    //1. welcher Socket, 2. Wo liegt das Formular, 3. wie groß ist es
+    if (bind(listen_fd, (sockaddr*)&addr, sizeof(addr)) < 0)
+    {
+        std::perror("Bind hat nicht funktioniert!");
+        return 1;
+    }
+    //Socket nimmt Verbindung an
+    if (listen(listen_fd, SOMAXCONN) < 0)
+    {
+        std::perror("Listen hat nicht funkioniert!");
+        return 1;
+    }
+    //Server ist bereit
+    std::printf("Server laeuft auf Port: %d\n", port);
 
-    for (;;) {
+    while (true)
+    {
+        //struct für client
         sockaddr_in client{};
         socklen_t len = sizeof(client);
         int fd = accept(listen_fd, (sockaddr*)&client, &len);
-        if (fd < 0) {
-            if (errno != EINTR) std::perror("accept");
+        if (fd < 0)
+        {
+            if (errno != EINTR)
+            {
+                std::perror("accept");
+            }
             continue;
         }
 
         pid_t pid = fork();
-        if (pid == 0) {                 // Kind: bedient genau diesen Client
+        if (pid == 0)
+        {
             close(listen_fd);
             Session s;
             s.fd = fd;
@@ -271,7 +296,10 @@ int main(int argc, char* argv[])
             close(fd);
             _exit(0);
         }
-        if (pid < 0) std::perror("fork");
+        if (pid < 0)
+        {
+            std::perror("fork");
+        }
         close(fd);                      // Parent: Socket gehoert jetzt dem Kind
     }
 }

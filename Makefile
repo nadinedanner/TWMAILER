@@ -1,12 +1,7 @@
-# TW-Mailer Pro
-#   make         baut alles
-#   make clean   loescht alle erzeugten Dateien
-
 CXX      = g++
 CXXFLAGS = -std=c++17 -Wall -Wextra -g
 HEADERS  = common.h storage.h auth.h
 
-# Sobald storage.cpp, auth.cpp und blacklist.cpp fertig sind: "all: server client"
 all: server client
 
 # echter Server mit LDAP und Blacklist
